@@ -12,16 +12,31 @@
     background: #1e1e1e;
     display: flex;
     align-items: center;
+    flex-direction: column;
     justify-content: center;
+    gap: 1.5vh;
     padding: 2vmin;
     overflow: hidden;
     color: #fff;
+  }
+  h1 { font-size: min(7vw, 5.5vh); font-weight: 800; letter-spacing: .03em; text-align: center; }
+  #uhr {
+    font-family: "SF Mono", Menlo, Consolas, "Courier New", monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: min(9vw, 7vh);
+    font-weight: 700;
+    color: #3ddc5a;
+    background: #111;
+    padding: .2em .6em;
+    border-radius: 1vmin;
+    letter-spacing: .08em;
+    text-shadow: 0 0 .3em rgba(61,220,90,.6);
   }
   .grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 2vmin;
-    width: min(92vw, 92vh);
+    width: min(92vw, 74vh);
     aspect-ratio: 1 / 1;
   }
   .grid button {
@@ -46,9 +61,9 @@
   .grid button:active { transform: translateY(0.4vmin); box-shadow: 0 0.2vmin 0 rgba(0,0,0,.35); }
   .grid button.rot { background: #d32f2f; }
   .grid.offline button { opacity: .5; }
-  .name { font-size: min(4.6vw, 4.6vh); font-weight: 700; }
-  .label { font-size: min(2.6vw, 2.6vh); opacity: .8; margin-top: .5vmin; }
-  .nr   { font-size: min(3.8vw, 3.8vh); font-weight: 400; opacity: .9; letter-spacing: .1em; }
+  .name { font-size: min(4.6vw, 3.7vh); font-weight: 700; }
+  .label { font-size: min(2.6vw, 2.1vh); opacity: .8; margin-top: .5vmin; }
+  .nr   { font-size: min(3.8vw, 3.05vh); font-weight: 400; opacity: .9; letter-spacing: .1em; }
 
   #login {
     position: fixed; inset: 0; background: #1e1e1e;
@@ -62,6 +77,8 @@
 </style>
 </head>
 <body>
+<h1>Agent Orange - 1987</h1>
+<div id="uhr">--:--:--</div>
 <div class="grid offline" id="grid"></div>
 
 <div id="login">
@@ -72,6 +89,18 @@
     <div id="fehler"></div>
   </form>
 </div>
+
+<script>
+  (function () {
+    const uhr = document.getElementById("uhr");
+    function tick() {
+      const d = new Date();
+      uhr.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, "0")).join(":");
+    }
+    tick();
+    setInterval(tick, 250);
+  })();
+</script>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
