@@ -47,6 +47,7 @@
   .grid button.rot { background: #d32f2f; }
   .grid.offline button { opacity: .5; }
   .name { font-size: min(4.6vw, 4.6vh); font-weight: 700; }
+  .label { font-size: min(2.6vw, 2.6vh); opacity: .8; margin-top: .5vmin; }
   .nr   { font-size: min(3.8vw, 3.8vh); font-weight: 400; opacity: .9; letter-spacing: .1em; }
 
   #login {
@@ -97,7 +98,7 @@
 
   team.forEach(([name, nr]) => {
     const b = document.createElement("button");
-    b.innerHTML = `<span class="name">${name}</span><span class="nr">${nr}</span>`;
+    b.innerHTML = `<span class="name">${name}</span><span class="label">Agent-Nr.</span><span class="nr">${nr}</span>`;
     b.addEventListener("click", () => {
       if (!code) return;
       set(ref(db, `teams/${code}/${nr}`), !status[nr]).catch(() => {});
