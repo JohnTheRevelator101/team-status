@@ -15,6 +15,7 @@
     justify-content: center;
     padding: 2vmin;
     overflow: hidden;
+    color: #fff;
   }
   .grid {
     display: grid;
@@ -23,7 +24,7 @@
     width: min(92vw, 92vh);
     aspect-ratio: 1 / 1;
   }
-  button {
+  .grid button {
     aspect-ratio: 1 / 1;
     border: none;
     border-radius: 2vmin;
@@ -42,47 +43,103 @@
     padding: 0 1vmin;
     min-width: 0;
   }
-  button:active { transform: translateY(0.4vmin); box-shadow: 0 0.2vmin 0 rgba(0,0,0,.35); }
-  button.rot { background: #d32f2f; }
+  .grid button:active { transform: translateY(0.4vmin); box-shadow: 0 0.2vmin 0 rgba(0,0,0,.35); }
+  .grid button.rot { background: #d32f2f; }
+  .grid.offline button { opacity: .5; }
   .name { font-size: min(4.6vw, 4.6vh); font-weight: 700; }
   .nr   { font-size: min(3.8vw, 3.8vh); font-weight: 400; opacity: .9; letter-spacing: .1em; }
+
+  #login {
+    position: fixed; inset: 0; background: #1e1e1e;
+    display: none; align-items: center; justify-content: center;
+  }
+  #login.show { display: flex; }
+  #login form { display: flex; flex-direction: column; gap: 14px; width: min(320px, 85vw); text-align: center; }
+  #login input { font-size: 20px; padding: 12px; border-radius: 8px; border: 1px solid #555; background: #2a2a2a; color: #fff; text-align: center; }
+  #login button { font-size: 20px; padding: 12px; border-radius: 8px; border: none; background: #2e9e44; color: #fff; cursor: pointer; }
+  #fehler { color: #ff6b6b; min-height: 1.2em; }
 </style>
 </head>
 <body>
-<div class="grid" id="grid"></div>
+<div class="grid offline" id="grid"></div>
 
-<script>
+<div id="login">
+  <form id="loginForm">
+    <h2>Team-Code</h2>
+    <input id="codeInput" type="password" placeholder="Code eingeben" autocomplete="off" autofocus>
+    <button type="submit">Öffnen</button>
+    <div id="fehler"></div>
+  </form>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const app = initializeApp({
+    databaseURL: "https://team-status-1d409-default-rtdb.europe-west1.firebasedatabase.app"
+  });
+  const db = getDatabase(app);
+
   const team = [
-    ["Robert", "9602"],
-    ["Stefan", "9603"],
-    ["Alexander", "9604"],
-    ["Christian", "9605"],
-    ["Norbert", "9606"],
-    ["Willi", "9607"],
-    ["Paria", "9608"],
-    ["Philip", "9609"],
-    ["Konstantin", "9610"]
+    ["Robert", "9602"], ["Stefan", "9603"], ["Alexander", "9604"],
+    ["Christian", "9605"], ["Norbert", "9606"], ["Willi", "9607"],
+    ["Paria", "9608"], ["Philip", "9609"], ["Konstantin", "9610"]
   ];
 
-  let status = {};
-  try { status = JSON.parse(localStorage.getItem("teamStatus") || "{}"); } catch (e) {}
-
-  function save() {
-    try { localStorage.setItem("teamStatus", JSON.stringify(status)); } catch (e) {}
-  }
-
   const grid = document.getElementById("grid");
+  const login = document.getElementById("login");
+  const fehler = document.getElementById("fehler");
+  const buttons = {};
+  let status = {};
+  let code = null;
+  let unsubscribe = null;
+
   team.forEach(([name, nr]) => {
     const b = document.createElement("button");
     b.innerHTML = `<span class="name">${name}</span><span class="nr">${nr}</span>`;
-    if (status[nr]) b.classList.add("rot");
     b.addEventListener("click", () => {
-      b.classList.toggle("rot");
-      status[nr] = b.classList.contains("rot");
-      save();
+      if (!code) return;
+      set(ref(db, `teams/${code}/${nr}`), !status[nr]).catch(() => {});
     });
+    buttons[nr] = b;
     grid.appendChild(b);
   });
+
+  function render() {
+    for (const nr in buttons) buttons[nr].classList.toggle("rot", !!status[nr]);
+  }
+
+  function getSaved() { try { return localStorage.getItem("teamCode"); } catch (e) { return null; } }
+  function saveCode(c) { try { c ? localStorage.setItem("teamCode", c) : localStorage.removeItem("teamCode"); } catch (e) {} }
+
+  function connect(c) {
+    if (unsubscribe) unsubscribe();
+    code = c;
+    unsubscribe = onValue(ref(db, `teams/${c}`), snap => {
+      status = snap.val() || {};
+      saveCode(c);
+      login.classList.remove("show");
+      grid.classList.remove("offline");
+      render();
+    }, () => {
+      code = null;
+      saveCode(null);
+      fehler.textContent = "Falscher Code";
+      login.classList.add("show");
+    });
+  }
+
+  document.getElementById("loginForm").addEventListener("submit", e => {
+    e.preventDefault();
+    fehler.textContent = "";
+    const c = document.getElementById("codeInput").value.trim();
+    if (c) connect(c);
+  });
+
+  const urlCode = new URLSearchParams(location.search).get("code");
+  const start = urlCode || getSaved();
+  if (start) connect(start); else login.classList.add("show");
 </script>
 </body>
 </html>
