@@ -23,7 +23,7 @@
   #uhr {
     font-family: "SF Mono", Menlo, Consolas, "Courier New", monospace;
     font-variant-numeric: tabular-nums;
-    font-size: min(9vw, 7vh);
+    font-size: min(4.6vw, 3.7vh);
     font-weight: 700;
     color: #fff;
     letter-spacing: .08em;
@@ -122,15 +122,31 @@
   const buttons = {};
   let status = {};
   let code = null;
+  let tag = null;
   let unsubscribe = null;
+
+  // Serverzeit verwenden, damit falsch gestellte Uhren keine Rolle spielen
+  let offset = 0;
+  onValue(ref(db, ".info/serverTimeOffset"), s => { offset = s.val() || 0; });
+
+  // "Tag" beginnt jeweils um 6:00 Uhr deutscher Zeit
+  function tagSchluessel() {
+    const teile = {};
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23"
+    }).formatToParts(new Date(Date.now() + offset)).forEach(t => { teile[t.type] = t.value; });
+    let d = Date.UTC(+teile.year, +teile.month - 1, +teile.day);
+    if (+teile.hour < 6) d -= 86400000;
+    return new Date(d).toISOString().slice(0, 10);
+  }
 
   team.forEach(([name, nr]) => {
     const b = document.createElement("button");
     b.className = "rot";
     b.innerHTML = `<span class="name">${name}</span><span class="label">Agent-Nr.</span><span class="nr">${nr}</span>`;
     b.addEventListener("click", () => {
-      if (!code) return;
-      set(ref(db, `teams/${code}/${nr}`), !status[nr]).catch(() => {});
+      if (!code || !tag) return;
+      set(ref(db, `teams/${code}/${tag}/${nr}`), !status[nr]).catch(() => {});
     });
     buttons[nr] = b;
     grid.appendChild(b);
@@ -140,25 +156,50 @@
     for (const nr in buttons) buttons[nr].classList.toggle("rot", !status[nr]);
   }
 
-  function getSaved() { try { return localStorage.getItem("teamCode"); } catch (e) { return null; } }
-  function saveCode(c) { try { c ? localStorage.setItem("teamCode", c) : localStorage.removeItem("teamCode"); } catch (e) {} }
+  function getSaved() {
+    try {
+      const s = JSON.parse(localStorage.getItem("teamCode"));
+      return s && s.tag === tagSchluessel() ? s.code : null;
+    } catch (e) { return null; }
+  }
+  function saveCode(c) {
+    try {
+      c ? localStorage.setItem("teamCode", JSON.stringify({ code: c, tag: tag }))
+        : localStorage.removeItem("teamCode");
+    } catch (e) {}
+  }
+
+  function abmelden(text) {
+    if (unsubscribe) unsubscribe();
+    unsubscribe = null;
+    code = null;
+    tag = null;
+    status = {};
+    saveCode(null);
+    render();
+    grid.classList.add("offline");
+    fehler.textContent = text || "";
+    document.getElementById("codeInput").value = "";
+    login.classList.add("show");
+  }
 
   function connect(c) {
     if (unsubscribe) unsubscribe();
     code = c;
-    unsubscribe = onValue(ref(db, `teams/${c}`), snap => {
+    tag = tagSchluessel();
+    unsubscribe = onValue(ref(db, `teams/${c}/${tag}`), snap => {
       status = snap.val() || {};
       saveCode(c);
       login.classList.remove("show");
       grid.classList.remove("offline");
       render();
-    }, () => {
-      code = null;
-      saveCode(null);
-      fehler.textContent = "Falscher Code";
-      login.classList.add("show");
-    });
+    }, () => abmelden("Falscher Code"));
   }
+
+  // Um 6:00 Uhr: alle Buttons rot, Code muss neu eingegeben werden
+  setInterval(() => {
+    if (tag && tagSchluessel() !== tag) abmelden("Neuer Tag – bitte Code eingeben");
+  }, 15000);
 
   document.getElementById("loginForm").addEventListener("submit", e => {
     e.preventDefault();
@@ -167,8 +208,7 @@
     if (c) connect(c);
   });
 
-  const urlCode = new URLSearchParams(location.search).get("code");
-  const start = urlCode || getSaved();
+  const start = getSaved();
   if (start) connect(start); else login.classList.add("show");
 </script>
 </body>
