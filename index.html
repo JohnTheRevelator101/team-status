@@ -61,6 +61,8 @@
   .name { font-size: min(4.6vw, 3.7vh); font-weight: 700; }
   .label { font-size: min(2.6vw, 2.1vh); opacity: .8; margin-top: .5vmin; }
   #credit { font-size: min(2.6vw, 2.1vh); color: #fff; text-shadow: 0 .05em .2em rgba(0,0,0,.45); }
+  .wort { font-size: min(2.6vw, 2.1vh); font-style: italic; opacity: .9; overflow-wrap: anywhere; text-align: center; }
+  .wort:empty { display: none; }
   .nr   { font-size: min(3.8vw, 3.05vh); font-weight: 400; opacity: .9; letter-spacing: .1em; }
 
   #login {
@@ -116,10 +118,23 @@
     ["Paria", "9608"], ["Philip", "9609"], ["Konstantin", "9610"]
   ];
 
+  const woerter = [
+    "Lüften", "Kaffeekochen", "Postholen", "Zeitunglesen", "Dehnen", "Wassertrinken", "Spaziergang",
+    "Augenentspannung", "Aufräumen", "Snack", "Teekochen", "Streckübungen", "Balkonpause",
+    "Blumengießen", "Geschirreinräumen", "Händewaschen", "Gesichtswaschen", "Atemübung",
+    "Kurzmeditation", "Nackenmassage", "Schulterkreisen", "Fensterblick", "Musikpause",
+    "Kurztelefonat", "Müllrausbringen", "Wäscheaufhängen", "Staubwischen", "Obstschneiden",
+    "Kniebeugen", "Treppensteigen", "Notizenmachen", "Tagträumen", "Powernap", "Haustierstreicheln",
+    "Sonnentanken", "Einkaufsliste", "Paketannahme", "Kühlschrankcheck", "Tischabwischen",
+    "Handcreme", "Lippenpflege", "Barfußlaufen", "Faszienrolle", "Podcastpause", "Kreuzworträtsel",
+    "Vogelbeobachtung", "Wettercheck", "Postsortieren", "Kaffeetassenspülen", "Ruheminute"
+  ];
+
   const grid = document.getElementById("grid");
   const login = document.getElementById("login");
   const fehler = document.getElementById("fehler");
   const buttons = {};
+  const wortVon = {};
   let status = {};
   let code = null;
   let tag = null;
@@ -143,7 +158,7 @@
   team.forEach(([name, nr]) => {
     const b = document.createElement("button");
     b.className = "rot";
-    b.innerHTML = `<span class="name">${name}</span><span class="label">Agent-Nr.</span><span class="nr">${nr}</span>`;
+    b.innerHTML = `<span class="name">${name}</span><span class="label">Agent-Nr.</span><span class="nr">${nr}</span><span class="wort"></span>`;
     b.addEventListener("click", () => {
       if (!code || !tag) return;
       set(ref(db, `teams/${code}/${tag}/${nr}`), !status[nr]).catch(() => {});
@@ -152,8 +167,26 @@
     grid.appendChild(b);
   });
 
+  function zufallsWort() {
+    const belegt = new Set(Object.values(wortVon));
+    let w, versuche = 0;
+    do { w = woerter[Math.floor(Math.random() * woerter.length)]; } while (belegt.has(w) && ++versuche < 30);
+    return w;
+  }
+
   function render() {
-    for (const nr in buttons) buttons[nr].classList.toggle("rot", !status[nr]);
+    for (const nr in buttons) {
+      const rot = !status[nr];
+      buttons[nr].classList.toggle("rot", rot);
+      const feld = buttons[nr].querySelector(".wort");
+      if (rot) {
+        if (!wortVon[nr]) wortVon[nr] = zufallsWort();
+        feld.textContent = "„" + wortVon[nr] + "“";
+      } else {
+        delete wortVon[nr];
+        feld.textContent = "";
+      }
+    }
   }
 
   function getSaved() {
@@ -207,6 +240,8 @@
     const c = document.getElementById("codeInput").value.trim();
     if (c) connect(c);
   });
+
+  render();
 
   const start = getSaved();
   if (start) connect(start); else login.classList.add("show");
