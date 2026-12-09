@@ -6,6 +6,7 @@
 <title>Team Status</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --w: min(92vw, 46vh); }
   html, body { min-height: 100%; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
@@ -21,7 +22,7 @@
     overflow-x: hidden;
     color: #3a3a3a;
   }
-  h1 { font-size: min(7vw, 5.5vh); font-weight: 800; letter-spacing: .03em; text-align: center; }
+  h1 { font-size: min(5.8vw, 4.5vh); font-weight: 800; letter-spacing: .03em; text-align: center; }
   #uhr {
     font-family: "SF Mono", Menlo, Consolas, "Courier New", monospace;
     font-variant-numeric: tabular-nums;
@@ -35,7 +36,7 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 2vmin;
-    width: min(92vw, 56vh);
+    width: var(--w);
     aspect-ratio: 1 / 1;
   }
   .grid button {
@@ -54,32 +55,36 @@
     transition: background .15s, transform .05s;
     -webkit-tap-highlight-color: transparent;
     user-select: none;
-    padding: 0 1vmin;
+    padding: 0 .4vmin;
     min-width: 0;
   }
   .grid button:active { transform: translateY(0.4vmin); box-shadow: 0 0.2vmin 0 rgba(0,0,0,.35); }
   .grid button.rot { background: #d32f2f; }
   .grid.offline button { opacity: .5; }
-  .name { font-size: min(4.6vw, 3.05vh); font-weight: 700; }
-  .label { font-size: min(2.6vw, 1.7vh); opacity: .8; margin-top: .5vmin; }
+  .name { font-size: calc(var(--w) * .052); font-weight: 700; }
+  .label { font-size: calc(var(--w) * .031); opacity: .8; margin-top: .5vmin; }
   #credit { position: absolute; left: 0; right: 0; bottom: 1.2vh; text-align: center; font-size: min(2.6vw, 2.1vh); color: #fff; text-shadow: 0 .05em .2em rgba(0,0,0,.45); }
-  .wort { font-size: min(2.6vw, 1.7vh); font-style: italic; opacity: .9; overflow-wrap: anywhere; text-align: center; }
+  .wort { font-size: calc(var(--w) * .026); font-style: italic; opacity: .9; overflow-wrap: anywhere; text-align: center; }
   .wort:empty { display: none; }
-  .nr   { font-size: min(3.8vw, 2.5vh); font-weight: 400; opacity: .9; letter-spacing: .1em; }
+  .nr   { font-size: calc(var(--w) * .046); font-weight: 400; opacity: .9; letter-spacing: .1em; }
 
   #info {
-    border-collapse: collapse;
-    margin-top: 1vh;
-    font-size: min(2.8vw, 1.35vh, 11.5px);
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    grid-template-rows: repeat(6, auto);
+    grid-auto-flow: column;
+    gap: .7vh 2vmin;
+    width: max-content;
     max-width: 96vw;
-    color: #3a3a3a;
+    margin-top: .5vh;
   }
   #info:empty { display: none; }
-  #info th, #info td { border: none; padding: .2em .7em; text-align: left; white-space: nowrap; }
-  #info td:nth-child(4), #info th:nth-child(4) { padding-left: 2.5em; }
-  #info td:nth-child(3n+2) { font-variant-numeric: tabular-nums; }
-  #info th { font-weight: 700; }
-  @media (max-width: 700px) { #info th, #info td { padding: .25em .4em; white-space: normal; } #info td:nth-child(3n+1), #info td:nth-child(3n+2) { white-space: nowrap; } }
+  #info .karte { background: rgba(255,255,255,.32); border-radius: 8px; padding: .3em .75em; font-size: min(calc(var(--w) * .029), 13px); line-height: 1.25; }
+  #info .oben { display: flex; gap: .7em; }
+  #info .k { font-weight: 700; white-space: nowrap; }
+  #info .t { font-variant-numeric: tabular-nums; opacity: .75; }
+  @media (max-width: 600px) { #info { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; } #info .karte { font-size: 13px; } }
+  #info .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   #login {
     position: fixed; inset: 0; background: #d8c49a;
@@ -96,7 +101,7 @@
 <h1>Agent Orange - 1987</h1>
 <div id="uhr">--:--:--</div>
 <div class="grid offline" id="grid"></div>
-<table id="info"></table>
+<div id="info"></div>
 <div id="credit">Alexander™</div>
 
 <div id="login">
@@ -254,24 +259,18 @@
       infoBox.textContent = "";
       const zeilen = (snap.val() || []).slice().sort((x, y) =>
         x.split(" – ")[2].localeCompare(y.split(" – ")[2], "de"));
-      if (!zeilen.length) return;
-      const proZeile = window.matchMedia("(max-width: 700px)").matches ? 1 : 2;
-      const kopf = infoBox.insertRow();
-      for (let i = 0; i < proZeile; i++) ["Kürzel", "Nummer", "Sparkasse"].forEach(t => {
-        const th = document.createElement("th");
-        th.textContent = t;
-        kopf.appendChild(th);
+      zeilen.forEach(z => {
+        const [k, t, sk] = z.split(" – ");
+        const d = document.createElement("div");
+        d.className = "karte";
+        const o = document.createElement("div"); o.className = "oben";
+        const a = document.createElement("span"); a.className = "k"; a.textContent = k;
+        const b = document.createElement("span"); b.className = "t"; b.textContent = "+" + t;
+        o.append(a, b);
+        const n = document.createElement("div"); n.className = "s"; n.textContent = sk;
+        d.append(o, n);
+        infoBox.appendChild(d);
       });
-      // Alphabetisch von oben nach unten: erst linke Hälfte, dann rechte Hälfte
-      const reihen = Math.ceil(zeilen.length / proZeile);
-      for (let r = 0; r < reihen; r++) {
-        const tr = infoBox.insertRow();
-        for (let sp = 0; sp < proZeile; sp++) {
-          const zeile = zeilen[sp * reihen + r];
-          if (!zeile) continue;
-          zeile.split(" – ").forEach(teil => { tr.insertCell().textContent = teil; });
-        }
-      }
     }, () => { infoBox.textContent = ""; });
   }
 
