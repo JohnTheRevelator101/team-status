@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATC anzeigen – TAN-Generator synchronisieren</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #d8c49a;
+    color: #3a3a3a;
+    line-height: 1.45;
+    padding: 28px 16px 48px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  a.zurueck { color: #3a3a3a; font-size: 14px; text-decoration: none; opacity: .75; }
+  a.zurueck:hover { opacity: 1; text-decoration: underline; }
+  h1 { font-size: clamp(24px, 4vw, 36px); font-weight: 800; letter-spacing: .02em; margin: 10px 0 6px; }
+  .lead { font-size: 16px; max-width: 760px; }
+  h2 { font-size: 20px; font-weight: 800; margin: 34px 0 12px; display: flex; align-items: center; gap: 10px; }
+  h2 .tag { font-size: 12px; font-weight: 700; background: #3a3a3a; color: #f3ead6; border-radius: 99px; padding: 3px 10px; letter-spacing: .03em; }
+  .box { background: rgba(255,255,255,.32); border-radius: 12px; padding: 16px 18px; }
+  .info { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; margin-top: 18px; }
+  .info .gross { font-size: 30px; font-weight: 800; text-align: center; font-family: "SF Mono", Menlo, Consolas, monospace; }
+
+  .geraete { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .geraet { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: center; }
+  .geraet .titel { display: block; font-size: 16px; font-weight: 700; margin-bottom: 2px; }
+  .geraet span { font-size: 14px; opacity: .85; }
+  .geraet a { color: inherit; font-weight: 700; }
+
+  .schritte { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .schritt { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
+  .nr { width: 30px; height: 30px; border-radius: 50%; background: #3a3a3a; color: #f3ead6; font-weight: 800; display: grid; place-items: center; font-size: 15px; }
+  .schritt p { font-size: 15px; }
+  .schritte.fuenf { grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); }
+  .schritte.fuenf p { font-size: 14px; }
+  .schritt svg { width: 150px; height: auto; }
+  .halten { font-weight: 800; }
+
+  .pfad { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; }
+  .pfad .stufe { background: #3a3a3a; color: #f3ead6; border-radius: 8px; padding: 6px 12px; font-weight: 700; }
+  .pfad .pfeil { font-size: 18px; opacity: .6; }
+  .formular { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 14px; }
+  .feld { background: #f3ead6; border: 1px solid #b9a57c; border-radius: 8px; padding: 10px 12px; }
+  .feld small { display: block; font-size: 12px; opacity: .7; }
+  .feld code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 20px; font-weight: 700; letter-spacing: .08em; }
+
+  ul.tipps { list-style: none; display: grid; gap: 10px; }
+  ul.tipps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; font-size: 15px; }
+  ul.tipps .ic { font-size: 18px; line-height: 1.3; }
+  .fuss { margin-top: 36px; font-size: 12px; opacity: .65; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="zurueck" href="./">← zurück zur Team-Übersicht</a>
+  <h1>ATC anzeigen &amp; TAN-Generator synchronisieren</h1>
+  <p class="lead">Für REINER SCT TAN-Generatoren. Wenn der Zähler auf der Karte und der Zähler der Sparkasse auseinanderlaufen, funktionieren TANs nicht mehr. Dann muss der Kunde einmal synchronisieren. Dafür braucht er den <b>ATC</b> und eine <b>TAN</b> – erzeugt <b>ohne Start-Code</b>.</p>
+
+  <div class="box info">
+    <div class="gross">ATC</div>
+    <div><b>Application Transaction Counter</b> – zählt, wie viele TANs mit der Karte schon erzeugt wurden. Er ist 5-stellig, z. B. <b>00156</b>, und wird nur angezeigt, wenn man ihn vorher <b>einmalig aktiviert</b>.</div>
+  </div>
+
+  <h2>Welches Gerät hat der Kunde?</h2>
+  <div class="geraete">
+    <div class="box geraet">
+      <div data-geraet="tanjack"></div>
+      <div><span class="titel">TAN-Generator mit Tasten</span><span>tanJack QR, tanJack photo QR, tanJack optic CX<br>Karte steckt <b>oben</b>, Tasten <b>TAN</b> · <b>C</b> · <b>OK</b><br><a href="#tasten">→ Anleitung A und B</a></span></div>
+    </div>
+    <div class="box geraet">
+      <div data-geraet="touch"></div>
+      <div><span class="titel">TAN-Generator mit Touch-Display</span><span>tanJack deluxe<br>eigene <b>ATC</b>-Taste auf dem Touch-Display<br><a href="#deluxe">→ Anleitung C</a></span></div>
+    </div>
+    <div class="box geraet">
+      <div data-geraet="cyberjack"></div>
+      <div><span class="titel">Kartenleser am PC</span><span>cyberJack one, cyberJack RFID standard / komfort<br>Karte steckt <b>seitlich</b>, Menü über die <b>@</b>-Taste (cyberJack one: <b>⚙</b>)<br><a href="#cyberjack">→ Anleitung D</a></span></div>
+    </div>
+  </div>
+
+  <h2 id="tasten">A · Über die TAN-Taste <span class="tag">Geräte mit Tasten</span></h2>
+  <div class="schritte">
+    <div class="box schritt"><div class="nr">1</div><div data-geraet="tanjack" data-karte="1" data-zeile1="" data-zeile2=""></div><p>Karte in den TAN-Generator stecken.</p></div>
+    <div class="box schritt"><div class="nr">2</div><div data-geraet="tanjack" data-karte="1" data-zeile1="ATC" data-zeile2="aktiviert!" data-taste="TAN"></div><p><span class="halten">TAN-Taste mind. 4 Sekunden halten</span>, bis <b>„ATC aktiviert!“</b> erscheint.</p></div>
+    <div class="box schritt"><div class="nr">3</div><div data-geraet="tanjack" data-karte="1" data-zeile1="Start-Code:" data-zeile2="" data-taste="TAN" data-tipp="1"></div><p>Loslassen. Bei <b>„Start-Code:“</b> <b>nichts eingeben</b> – nur kurz <b>TAN</b> (oder <b>OK</b>) drücken.</p></div>
+    <div class="box schritt"><div class="nr">4</div><div data-geraet="tanjack" data-karte="1" data-zeile1="TAN: 456458" data-zeile2="ATC: 00156"></div><p>Das Gerät zeigt <b>TAN und ATC</b>. Beides im Online-Banking eintragen.</p></div>
+  </div>
+
+  <h2>B · Mit QR-Code <span class="tag">Geräte mit Tasten · wenn ein QR-Code angezeigt wird</span></h2>
+  <div class="schritte">
+    <div class="box schritt"><div class="nr">1</div><div data-geraet="tanjack" data-karte="1" data-zeile1="" data-zeile2=""></div><p>Karte in den TAN-Generator stecken.</p></div>
+    <div class="box schritt"><div class="nr">2</div><div data-geraet="tanjack" data-karte="1" data-zeile1="ATC" data-zeile2="aktiviert" data-taste="OK"></div><p><span class="halten">OK-Taste gedrückt halten</span>, bis <b>„ATC aktiviert“</b> erscheint.</p></div>
+    <div class="box schritt"><div class="nr">3</div><div data-geraet="qr"></div><p>Loslassen und den <b>QR-Code</b> im Online-Banking abfotografieren. Daten mit <b>OK</b> bestätigen.</p></div>
+    <div class="box schritt"><div class="nr">4</div><div data-geraet="tanjack" data-karte="1" data-zeile1="TAN: 456458" data-zeile2="ATC: 00156"></div><p>Das Gerät zeigt <b>TAN und ATC</b>. Beides im Online-Banking eintragen.</p></div>
+  </div>
+
+  <h2 id="deluxe">C · tanJack deluxe <span class="tag">Touch-Display</span></h2>
+  <div class="schritte">
+    <div class="box schritt"><div class="nr">1</div><div data-geraet="touch" data-atc="1"></div><p>Karte einstecken und auf dem Display die <b>ATC</b>-Taste tippen. Sie wird <b>gelb</b> = aktiv.</p></div>
+    <div class="box schritt"><div class="nr">2</div><div data-geraet="qr"></div><p>Weiter wie gewohnt: <b>QR-Code</b> scannen – oder <b>TAN</b> tippen und mit <b>OK</b> bestätigen.</p></div>
+    <div class="box schritt"><div class="nr">3</div><div data-geraet="touch" data-zeile1="TAN: 456458" data-zeile2="ATC: 00156"></div><p>Das Gerät zeigt <b>TAN und ATC</b>.</p></div>
+  </div>
+
+  <h2 id="cyberjack">D · cyberJack Kartenleser <span class="tag">ATC-Menü</span></h2>
+  <div class="schritte fuenf">
+    <div class="box schritt"><div class="nr">1</div><div data-geraet="cyberjack" data-karte="1" data-zeile1="" data-zeile2="" data-taste="@" data-tipp="1"></div><p>Karte <b>seitlich</b> einstecken und die <b>@-Taste</b> drücken (cyberJack one: <b>⚙</b>).</p></div>
+    <div class="box schritt"><div class="nr">2</div><div data-geraet="cyberjack" data-karte="1" data-zeile1="&gt; TAN erstellen" data-zeile2="" data-taste="OK" data-tipp="1"></div><p>Menüpunkt <b>„TAN erstellen“</b> mit <b>OK</b> öffnen.</p></div>
+    <div class="box schritt"><div class="nr">3</div><div data-geraet="cyberjack" data-karte="1" data-zeile1="TAN erstellen" data-zeile2="mit ATC" data-taste="pfeil" data-tipp="1"></div><p>Mit der Pfeiltaste <b>▼</b> (rechts neben der 0) zu <b>„TAN mit ATC“</b> und mit <b>OK</b> bestätigen.</p></div>
+    <div class="box schritt"><div class="nr">4</div><div data-geraet="cyberjack" data-karte="1" data-zeile1="Start-Code:" data-zeile2="" data-taste="OK" data-tipp="1"></div><p>Bei <b>„Start-Code:“</b> <b>nichts eingeben</b> – nur <b>OK</b> drücken.</p></div>
+    <div class="box schritt"><div class="nr">5</div><div data-geraet="cyberjack" data-karte="1" data-zeile1="TAN: 456458" data-zeile2="ATC: 00156"></div><p>Das Gerät zeigt <b>TAN und ATC</b>.</p></div>
+  </div>
+
+  <h2>Im Online-Banking eintragen</h2>
+  <div class="box">
+    <div class="pfad"><span class="stufe">Service</span><span class="pfeil">›</span><span class="stufe">PIN/TAN-Verwaltung</span><span class="pfeil">›</span><span class="stufe">TAN-Generator synchronisieren</span></div>
+    <p style="font-size:14px;margin-top:8px;opacity:.8">In der neuen Internet-Filiale heißt die Einstellung „chipTAN: TAN-Generator synchronisieren“. In SFirm werden ATC und TAN genauso eingetragen.</p>
+    <div class="formular">
+      <div class="feld"><small>ATC (5-stellig)</small><code>00156</code></div>
+      <div class="feld"><small>TAN (6-stellig)</small><code>456458</code></div>
+    </div>
+  </div>
+
+  <h2>Gut zu wissen</h2>
+  <div class="box">
+    <ul class="tipps">
+      <li><span class="ic">①</span><span>Die ATC-Anzeige gilt nur für <b>eine</b> TAN. Danach ist sie automatisch wieder aus.</span></li>
+      <li><span class="ic">②</span><span>Zum Synchronisieren bei der Sparkasse wird <b>kein Start-Code</b> eingegeben. Die „08“ aus manchen Anleitungen ist der Start-Code der <b>Volksbanken</b>.</span></li>
+      <li><span class="ic">③</span><span>tanJack: Erscheint direkt „Start-Code:“ ohne „ATC aktiviert“, wurde die Taste zu kurz gedrückt. Mit <b>C</b> abbrechen und mindestens 4 Sekunden halten.</span></li>
+      <li><span class="ic">④</span><span>cyberJack: Mit <b>C</b> geht es im Menü zurück, mit <b>CLR</b> wird eine Eingabe gelöscht.</span></li>
+    </ul>
+  </div>
+
+  <p class="fuss">Quellen: Bedienungsanleitungen REINER SCT (tanJack QR, tanJack photo QR, tanJack optic CX, tanJack deluxe, cyberJack one, cyberJack RFID standard); Anleitungen der Sparkasse Koblenz und der Kreissparkasse Ravensburg. Abbildungen schematisch.</p>
+</div>
+
+<script>
+  // Schematische Geräte-Grafiken
+  const NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  const MONO = "Menlo, Consolas, monospace";
+  function lcd(s, x, y, w, h, d, farbe, schrift) {
+    s.append(el("rect", { x, y, width: w, height: h, rx: 4, fill: farbe }));
+    s.append(el("rect", { x: x + 3, y: y + 3, width: w - 6, height: h - 6, rx: 3, fill: "none", stroke: "rgba(0,0,0,.12)" }));
+    const laenge = Math.max((d.zeile1 || "").length, (d.zeile2 || "").length, 1);
+    const gr = Math.min(12, h / 3.4, (w - 12) / (laenge * 0.62));
+    if (d.zeile1) s.append(el("text", { x: x + w / 2, y: y + h * .42, "text-anchor": "middle", "font-family": MONO, "font-size": gr, "font-weight": 700, fill: schrift, "xml:space": "preserve" }, d.zeile1));
+    if (d.zeile2) s.append(el("text", { x: x + w / 2, y: y + h * .78, "text-anchor": "middle", "font-family": MONO, "font-size": gr, "font-weight": 700, fill: schrift, "xml:space": "preserve" }, d.zeile2));
+  }
+  function taste(s, x, y, w, h, t, fill, schrift, aktiv, halten) {
+    if (aktiv) {
+      s.append(el("rect", { x: x - 5, y: y - 5, width: w + 10, height: h + 10, rx: 9, fill: "none", stroke: "#f0b54a", "stroke-width": 3 }));
+      if (halten) s.append(el("rect", { x: x - 10, y: y - 10, width: w + 20, height: h + 20, rx: 12, fill: "none", stroke: "#f0b54a", "stroke-width": 1.5, opacity: .55 }));
+    }
+    s.append(el("rect", { x, y, width: w, height: h, rx: 5, fill: aktiv ? "#f0b54a" : fill }));
+    s.append(el("rect", { x, y: y + h - 3, width: w, height: 3, rx: 1.5, fill: "rgba(0,0,0,.25)" }));
+    s.append(el("text", { x: x + w / 2, y: y + h / 2 + 4, "text-anchor": "middle", "font-family": "Arial, sans-serif", "font-size": t.length > 2 ? 9 : 11, "font-weight": 700, fill: aktiv ? "#3a3a3a" : schrift }, t));
+  }
+  function uhr(s, cx, cy) {
+    s.append(el("circle", { cx, cy, r: 11, fill: "#f0b54a" }));
+    s.append(el("path", { d: `M${cx} ${cy - 7} V${cy} L${cx + 5} ${cy + 4}`, stroke: "#3a3a3a", "stroke-width": 2.4, fill: "none", "stroke-linecap": "round" }));
+  }
+  // tanJack QR / photo QR / optic: Karte oben, Display oben, TAN-C-OK + Ziffernblock
+  function geraetTanjack(d) {
+    const s = el("svg", { viewBox: "0 0 160 270", role: "img" });
+    if (d.karte) {
+      s.append(el("rect", { x: 40, y: 0, width: 80, height: 50, rx: 5, fill: "#c0392b" }));
+      s.append(el("rect", { x: 49, y: 9, width: 17, height: 13, rx: 2, fill: "#e8c66a" }));
+    }
+    s.append(el("rect", { x: 18, y: 34, width: 124, height: 230, rx: 16, fill: "#55585c" }));
+    s.append(el("rect", { x: 22, y: 38, width: 116, height: 222, rx: 13, fill: "#4a4d51" }));
+    s.append(el("rect", { x: 36, y: 34, width: 88, height: 5, rx: 2, fill: "#2a2c2e" }));
+    s.append(el("rect", { x: 32, y: 52, width: 96, height: 62, rx: 6, fill: "#2a2c2e" }));
+    lcd(s, 36, 56, 88, 54, d, "#d7e6cf", "#26331f");
+    const sp = [36, 68, 100], bw = 26, bh = 16;
+    const oben = [["TAN", "#2f3134", "#f3ead6"], ["C", "#e2c044", "#3a3a3a"], ["OK", "#3f9a55", "#fff"]];
+    oben.forEach(([t, f, c], i) => taste(s, sp[i] - 2, 124, bw + 4, bh, t, f, c, d.taste === t, d.taste === t && !d.tipp));
+    const reihen = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["⚙", "0", ",˅"]];
+    reihen.forEach((r, j) => r.forEach((t, i) => taste(s, sp[i], 150 + j * 22, bw, bh, t, "#2f3134", "#f3ead6", false)));
+    if (d.taste && !d.tipp) uhr(s, 80, 250);
+    return s;
+  }
+  // cyberJack one / RFID: Karte seitlich rechts, Display oben, 4-spaltiges Tastenfeld
+  function geraetCyberjack(d) {
+    const s = el("svg", { viewBox: "0 0 170 250", role: "img" });
+    if (d.karte) {
+      s.append(el("rect", { x: 118, y: 34, width: 50, height: 74, rx: 5, fill: "#c0392b" }));
+      s.append(el("rect", { x: 148, y: 44, width: 13, height: 16, rx: 2, fill: "#e8c66a" }));
+    }
+    s.append(el("rect", { x: 140, y: 30, width: 10, height: 84, rx: 3, fill: "#151515" }));
+    s.append(el("rect", { x: 8, y: 14, width: 138, height: 230, rx: 16, fill: "#1f1f1f" }));
+    s.append(el("rect", { x: 12, y: 18, width: 130, height: 222, rx: 13, fill: "#2a2a2a" }));
+    lcd(s, 22, 30, 110, 50, d, "#a9b8c9", "#1d2a38");
+    // Kontaktlos-Symbol
+    for (const r of [5, 9, 13]) s.append(el("path", { d: `M${77 - r * .7} ${98 - r * .5} A${r} ${r} 0 0 1 ${77 + r * .7} ${98 - r * .5}`, stroke: "#8a8a8a", "stroke-width": 1.6, fill: "none" }));
+    const xs = [22, 50, 78, 106], bw = 24, bh = 18;
+    const feld = [
+      [["1"], ["2"], ["3"], ["C", "#c0392b", "#fff"]],
+      [["4"], ["5"], ["6"], ["CLR", "#e2c044", "#3a3a3a"]],
+      [["7"], ["8"], ["9"], ["@", "#3a3a3a", "#f3ead6"]],
+      [["▲"], ["0"], ["▼"], ["OK", "#3f9a55", "#fff"]]
+    ];
+    feld.forEach((r, j) => r.forEach(([t, f, c], i) => {
+      const aktiv = d.taste === t || (d.taste === "pfeil" && (t === "▲" || t === "▼"));
+      taste(s, xs[i], 116 + j * 28, bw, bh, t, f || "#121212", c || "#f3ead6", aktiv, false);
+    }));
+    s.append(el("circle", { cx: 77, cy: 230, r: 4, fill: "#3b82c4" }));
+    return s;
+  }
+  function geraetTouch(d) {
+    const s = el("svg", { viewBox: "0 0 160 230", role: "img" });
+    s.append(el("rect", { x: 46, y: 2, width: 68, height: 44, rx: 4, fill: "#c0392b" }));
+    s.append(el("rect", { x: 54, y: 10, width: 16, height: 12, rx: 2, fill: "#e8c66a" }));
+    s.append(el("rect", { x: 14, y: 30, width: 132, height: 196, rx: 18, fill: "#2b2b2b" }));
+    s.append(el("rect", { x: 24, y: 44, width: 112, height: 168, rx: 8, fill: "#1d2733" }));
+    if (d.zeile1) {
+      s.append(el("text", { x: 80, y: 116, "text-anchor": "middle", "font-family": "Menlo, Consolas, monospace", "font-size": 13, "font-weight": 700, fill: "#e9f1ff" }, d.zeile1));
+      s.append(el("text", { x: 80, y: 140, "text-anchor": "middle", "font-family": "Menlo, Consolas, monospace", "font-size": 13, "font-weight": 700, fill: "#e9f1ff" }, d.zeile2));
+    } else {
+      const btn = [["TAN", 34, 62], ["ATC", 84, 62], ["OK", 59, 130]];
+      for (const [t, x, y] of btn) {
+        const aktiv = d.atc && t === "ATC";
+        if (aktiv) s.append(el("rect", { x: x - 5, y: y - 5, width: 52, height: 62, rx: 10, fill: "none", stroke: "#f0b54a", "stroke-width": 3 }));
+        s.append(el("rect", { x, y, width: 42, height: 52, rx: 7, fill: "#33465c" }));
+        s.append(el("text", { x: x + 21, y: y + 31, "text-anchor": "middle", "font-family": "Arial, sans-serif", "font-size": 12, "font-weight": 700, fill: aktiv ? "#f0b54a" : "#e9f1ff" }, t));
+      }
+    }
+    return s;
+  }
+  function geraetQR() {
+    const s = el("svg", { viewBox: "0 0 160 270", role: "img" });
+    s.append(el("rect", { x: 4, y: 6, width: 152, height: 104, rx: 8, fill: "#3a3a3a" }));
+    s.append(el("rect", { x: 12, y: 14, width: 136, height: 88, rx: 4, fill: "#f3ead6" }));
+    const q = [[0,0],[0,1],[1,0],[2,0],[0,2],[3,1],[4,0],[5,0],[6,0],[6,1],[6,2],[2,3],[4,3],[3,4],[5,4],[0,4],[0,5],[0,6],[1,6],[2,6],[4,6],[6,5],[5,6],[3,2],[1,4],[5,2],[2,5]];
+    for (const [cx, cy] of q) s.append(el("rect", { x: 52 + cx * 8, y: 26 + cy * 8, width: 8, height: 8, fill: "#3a3a3a" }));
+    s.append(el("path", { d: "M80 112 L80 128", stroke: "#f0b54a", "stroke-width": 3, "stroke-dasharray": "3 3" }));
+    s.append(el("path", { d: "M70 118 L80 110 L90 118", stroke: "#f0b54a", "stroke-width": 3, fill: "none", "stroke-linecap": "round" }));
+    const g = el("g", { transform: "translate(32 128) scale(.6)" });
+    const geraet = geraetTanjack({ karte: 1, zeile1: "", zeile2: "" });
+    while (geraet.firstChild) g.append(geraet.firstChild);
+    s.append(g);
+    return s;
+  }
+  document.querySelectorAll("[data-geraet]").forEach(h => {
+    const d = h.dataset;
+    const svg = d.geraet === "touch" ? geraetTouch(d) : d.geraet === "qr" ? geraetQR() : d.geraet === "cyberjack" ? geraetCyberjack(d) : geraetTanjack(d);
+    svg.style.width = h.closest(".geraet") ? "96px" : h.closest(".fuenf") ? "132px" : "150px";
+    h.appendChild(svg);
+  });
+</script>
+</body>
+</html>
